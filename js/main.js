@@ -20,8 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
           promo.message || "Save on top tech picks. Limited time only!";
         const buttonText = promo.buttonText || "Shop Now";
         const buttonLink = promo.buttonLink || "#shop";
-        const image = promo.image || "assets/images/promo-banner.jpg";
-
+        const image = promo.image || "";
         promoTitleEl.textContent = title;
         promoMessageEl.textContent = message;
 
@@ -36,8 +35,10 @@ document.addEventListener("DOMContentLoaded", function () {
           promoCtaEl.classList.add("d-none");
         }
 
-        promoSection.style.backgroundImage = `url('${image}')`;
-        initPromoReveal();
+      promoSection.style.backgroundImage = image
+       ? `url('${image}')`
+       : "linear-gradient(135deg, var(--Accent-color3) 0%, #6b4fc8 100%)";
+          initPromoReveal();
       })
       .catch((e) => {
         promoTitleEl.textContent = "Latest Promotions";
@@ -49,7 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
         promoCtaEl.appendChild(icon);
         promoCtaEl.setAttribute("href", "#shop");
         promoSection.style.backgroundImage =
-          "linear-gradient(135deg, #1f1c2c 0%, #928dab 100%)";
+        "linear-gradient(135deg, var(--Accent-color3) 0%, #6b4fc8 100%)";
         initPromoReveal();
       });
   }
@@ -114,6 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
         autoplay: true,
         autoplayTimeout: 3000,
         autoplayHoverPause: true,
+        // margin: 20,
         nav: true,
         navText: [
           '<i class="fas fa-chevron-left"></i>',
@@ -184,6 +186,7 @@ document.addEventListener("DOMContentLoaded", function () {
               <img src="${product.image}" alt="${product.name}" class="img-fluid"
                 onerror="this.src='assets/images/products/product01.png'">
             </a>
+            
             <div class="egotec-product-details">
               <h3 class="egotec-product-name">
                 <a href="product-details.html?id=${product.id}">${product.name}</a>
@@ -193,9 +196,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 ${starsHTML}
                 <span class="egotec-rating-value">(${rating.toFixed(1)})</span>
               </div>
-              <button class="egotec-add-to-cart-btn egotec-btn-add-cart" data-product-id="${product.id}">
-                <i class="fas fa-shopping-cart"></i> Add to Cart
-              </button>
+            
               <a href="product-details.html?id=${product.id}" class="egotec-quick-view-link egotec-btn-quick-view" data-product-id="${product.id}">
                 <i class="fas fa-eye"></i> Quick View
               </a>
@@ -210,6 +211,7 @@ document.addEventListener("DOMContentLoaded", function () {
         autoplay: true,
         autoplayTimeout: 3000,
         autoplayHoverPause: true,
+        margin: 20,
         nav: true,
         navText: [
           '<i class="fas fa-chevron-left"></i>',
@@ -266,9 +268,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <a href="product-details.html?id=${product.id}">${product.name}</a>
               </h3>
               <div class="egotec-product-price">${formattedPrice}</div>
-              <button class="egotec-add-to-cart-btn egotec-btn-add-cart" data-product-id="${product.id}">
-                <i class="fas fa-shopping-cart"></i> Add to Cart
-              </button>
+           
               <a href="product-details.html?id=${product.id}" class="egotec-quick-view-link egotec-btn-quick-view" data-product-id="${product.id}">
                 <i class="fas fa-eye"></i> Quick View
               </a>
@@ -283,6 +283,7 @@ document.addEventListener("DOMContentLoaded", function () {
         autoplay: true,
         autoplayTimeout: 2000,
         autoplayHoverPause: true,
+        margin: 20,
         nav: true,
         navText: [
           '<i class="fas fa-chevron-left"></i>',
@@ -308,22 +309,19 @@ document.addEventListener("DOMContentLoaded", function () {
 // ============================================
 // ALL PRODUCTS CAROUSEL
 // ============================================
-
 document.addEventListener("DOMContentLoaded", function () {
-  fetch("data/product.json")
-    .then((response) => response.json())
-    .then((data) => {
-      const allProducts = data.products;
+  EgoTechUtils.fetchProducts()
+    .then((products) => {
       const carousel = $("#allProductsCarousel");
 
-      if (allProducts.length === 0) {
+      if (products.length === 0) {
         carousel.html(
           '<p class="text-center w-100 text-muted">No products available at this time.</p>'
         );
         return;
       }
 
-      allProducts.forEach((product) => {
+      products.forEach((product) => {
         const formattedPrice = EgoTechUtils.formatCurrency(product.price);
         const rating = product.rating || 0;
         const fullStars = Math.floor(rating);
@@ -336,6 +334,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (hasHalfStar) starsHTML += '<i class="fas fa-star-half-alt"></i>';
         for (let i = 0; i < emptyStars; i++)
           starsHTML += '<i class="far fa-star"></i>';
+
+        const outOfStock = Number(product.stock) === 0;
 
         const item = `
           <div class="egotec-product-card">
@@ -353,10 +353,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 ${starsHTML}
                 <span class="egotec-rating-value">(${rating.toFixed(1)})</span>
               </div>
-              <button class="egotec-add-to-cart-btn egotec-btn-add-cart" data-product-id="${product.id}">
-                <i class="fas fa-shopping-cart"></i> Add to Cart
-              </button>
-              <a href="product-details.html?id=${product.id}" class="egotec-quick-view-link egotec-btn-quick-view" data-product-id="${product.id}">
+             
+              <a href="product-details.html?id=${product.id}"
+                class="egotec-quick-view-link egotec-btn-quick-view"
+                data-product-id="${product.id}">
                 <i class="fas fa-eye"></i> Quick View
               </a>
             </div>
@@ -370,6 +370,7 @@ document.addEventListener("DOMContentLoaded", function () {
         autoplay: true,
         autoplayTimeout: 3000,
         autoplayHoverPause: true,
+        margin: 20,
         nav: true,
         navText: [
           '<i class="fas fa-chevron-left"></i>',
@@ -391,7 +392,6 @@ document.addEventListener("DOMContentLoaded", function () {
       );
     });
 });
-
 // ============================================
 // NEWSLETTER SUBSCRIPTION FUNCTIONALITY
 // ============================================
