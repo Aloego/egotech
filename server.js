@@ -6,14 +6,15 @@ const cors = require("cors");
 const crypto = require("crypto");
 
 const app = express();
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 app.options("*", cors());
 app.use(express.json());
-
 
 // These will be set as Render environment variables
 const AIRTABLE_API_URL = process.env.AIRTABLE_API_URL;
@@ -28,13 +29,12 @@ app.get("/", (req, res) => {
   res.status(200).send("EgoTech server is running!");
 });
 
-
 // ── GET /api/products ──────────────────────────────
 // Fetch approved products from Airtable for the site
 app.get("/api/products", async (req, res) => {
   try {
     const url = `${process.env.AIRTABLE_PRODUCTS_URL}?filterByFormula={status}='approved'`;
-    
+
     const response = await fetch(url, {
       headers: {
         Authorization: "Bearer " + AIRTABLE_TOKEN,
@@ -68,7 +68,7 @@ app.get("/api/products", async (req, res) => {
       merchantBusiness: record.fields.merchantBusiness || "",
       merchantAddress: record.fields.merchantAddress || "",
     }));
-    
+
     res.status(200).json({ products });
   } catch (err) {
     console.error("Products fetch error:", err);
@@ -76,16 +76,22 @@ app.get("/api/products", async (req, res) => {
   }
 });
 
-
 // ── POST /api/products ─────────────────────────────
 // Receive merchant product submission
 app.post("/api/products", async (req, res) => {
   const productData = req.body;
 
   // ── INPUT VALIDATION ──────────────────────────────
-  const requiredFields = ["name", "category", "brand", "price", "description", "image"];
+  const requiredFields = [
+    "name",
+    "category",
+    "brand",
+    "price",
+    "description",
+    "image",
+  ];
   const missingFields = requiredFields.filter(
-    (field) => !productData[field] || productData[field] === ""
+    (field) => !productData[field] || productData[field] === "",
   );
 
   if (missingFields.length > 0) {
@@ -122,7 +128,9 @@ app.post("/api/products", async (req, res) => {
           featured: false,
           newArrival: false,
           status: "pending",
-          condition: productData.condition || "",
+          condition: productData.condition
+            ? productData.condition.toLowerCase().trim()
+            : "",
           merchantName: productData.merchantName || "",
           merchantPhone: productData.merchantPhone || "",
           merchantBusiness: productData.merchantBusiness || "",
@@ -131,12 +139,12 @@ app.post("/api/products", async (req, res) => {
       }),
     });
 
-   const productSaved = await productResponse.json();
+    const productSaved = await productResponse.json();
 
-if (!productResponse.ok) {
-  console.error("Airtable Products error:", JSON.stringify(productSaved));
-  throw new Error("Failed to save product to Airtable");
-}
+    if (!productResponse.ok) {
+      console.error("Airtable Products error:", JSON.stringify(productSaved));
+      throw new Error("Failed to save product to Airtable");
+    }
 
     // ── Save merchant to Merchants table ──
     const merchantResponse = await fetch(AIRTABLE_MERCHANTS_URL, {
@@ -158,29 +166,26 @@ if (!productResponse.ok) {
       }),
     });
 
-   const merchantSaved = await merchantResponse.json();
+    const merchantSaved = await merchantResponse.json();
 
-if (!merchantResponse.ok) {
-  console.error("Airtable Merchants error:", JSON.stringify(merchantSaved));
-  throw new Error("Failed to save merchant to Airtable");
-}
+    if (!merchantResponse.ok) {
+      console.error("Airtable Merchants error:", JSON.stringify(merchantSaved));
+      throw new Error("Failed to save merchant to Airtable");
+    }
 
-    res.status(200).json({ 
-      success: true, 
+    res.status(200).json({
+      success: true,
       productId: productSaved.id,
-      merchantId: merchantSaved.id 
+      merchantId: merchantSaved.id,
     });
-
   } catch (err) {
     console.error("Product submission error:", err);
     res.status(500).json({ error: "Failed to submit product" });
   }
 });
 
-
 app.post("/api/order", async (req, res) => {
   const orderData = req.body;
-
 
   // ── INPUT VALIDATION ──────────────────────────────────────
   // Check that required fields are present and not empty
@@ -197,7 +202,7 @@ app.post("/api/order", async (req, res) => {
   ];
 
   const missingFields = requiredFields.filter(
-    (field) => !orderData[field] || orderData[field] === ""
+    (field) => !orderData[field] || orderData[field] === "",
   );
 
   if (missingFields.length > 0) {
@@ -283,11 +288,11 @@ app.post("/api/order", async (req, res) => {
             merchantAddress: item.merchantAddress || "",
           },
         }),
-      })
+      }),
     );
 
     const orderItemResults = await Promise.all(orderItemPromises);
-    
+
     // Check each result for errors
     for (let i = 0; i < orderItemResults.length; i++) {
       const result = orderItemResults[i];
@@ -298,9 +303,9 @@ app.post("/api/order", async (req, res) => {
         console.log(`OrderItem ${i + 1} saved successfully:`, resultData.id);
       }
     }
-    
+
     console.log(`Processed ${cartArray.length} order items`);
-    
+
     res.status(200).json(orderSaved);
   } catch (err) {
     console.error("Order error:", err);
@@ -317,7 +322,14 @@ app.post("/api/order", async (req, res) => {
 app.set("trust proxy", 1); // so we see the visitor's real IP behind Render
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const ORDER_STATUSES = ["pending", "paid", "processing", "shipped", "delivered", "cancelled"];
+const ORDER_STATUSES = [
+  "pending",
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
 
 // Stop password guessing: after 10 wrong tries, an IP is blocked for 15 minutes
 const MAX_FAILED_LOGINS = 10;
@@ -334,7 +346,12 @@ setInterval(() => {
 
 function adminAuth(req, res, next) {
   if (!ADMIN_PASSWORD) {
-    return res.status(503).json({ error: "The admin password isn't set on the server yet. Add ADMIN_PASSWORD on Render, then try again." });
+    return res
+      .status(503)
+      .json({
+        error:
+          "The admin password isn't set on the server yet. Add ADMIN_PASSWORD on Render, then try again.",
+      });
   }
 
   const ip = req.ip;
@@ -345,7 +362,9 @@ function adminAuth(req, res, next) {
     rec = undefined;
   }
   if (rec && rec.count >= MAX_FAILED_LOGINS) {
-    return res.status(429).json({ error: "Too many wrong attempts. Try again in 15 minutes." });
+    return res
+      .status(429)
+      .json({ error: "Too many wrong attempts. Try again in 15 minutes." });
   }
 
   const header = req.headers.authorization || "";
@@ -374,7 +393,8 @@ function inquiriesBaseUrl() {
 app.get("/api/admin/orders", adminAuth, async (req, res) => {
   if (!inquiriesBaseUrl()) {
     return res.status(503).json({
-      error: "The Inquiries table isn't set up on the server yet. Add AIRTABLE_INQUIRIES_URL on Render, then try again.",
+      error:
+        "The Inquiries table isn't set up on the server yet. Add AIRTABLE_INQUIRIES_URL on Render, then try again.",
     });
   }
 
@@ -393,7 +413,9 @@ app.get("/api/admin/orders", adminAuth, async (req, res) => {
 
       if (!response.ok) {
         console.error("Admin load inquiries error:", JSON.stringify(data));
-        return res.status(502).json({ error: "Could not load inquiries from Airtable" });
+        return res
+          .status(502)
+          .json({ error: "Could not load inquiries from Airtable" });
       }
 
       records = records.concat(data.records || []);
@@ -425,7 +447,8 @@ app.patch("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
 
   if (!inquiriesBaseUrl()) {
     return res.status(503).json({
-      error: "The Inquiries table isn't set up on the server yet. Add AIRTABLE_INQUIRIES_URL on Render, then try again.",
+      error:
+        "The Inquiries table isn't set up on the server yet. Add AIRTABLE_INQUIRIES_URL on Render, then try again.",
     });
   }
   if (!/^rec[A-Za-z0-9]{14}$/.test(id)) {
@@ -449,7 +472,9 @@ app.patch("/api/admin/orders/:id/status", adminAuth, async (req, res) => {
 
     if (!response.ok) {
       console.error("Admin status update error:", JSON.stringify(data));
-      return res.status(502).json({ error: "Airtable would not update this inquiry" });
+      return res
+        .status(502)
+        .json({ error: "Airtable would not update this inquiry" });
     }
 
     res.json({ id: data.id, status: data.fields.status });
@@ -478,7 +503,9 @@ setInterval(() => {
 app.post("/api/inquiry", async (req, res) => {
   if (!inquiriesBaseUrl()) {
     console.error("Inquiry received but AIRTABLE_INQUIRIES_URL is not set");
-    return res.status(503).json({ error: "Inquiries are not set up on the server yet" });
+    return res
+      .status(503)
+      .json({ error: "Inquiries are not set up on the server yet" });
   }
 
   // Limit how many inquiries one visitor can send
@@ -490,13 +517,19 @@ app.post("/api/inquiry", async (req, res) => {
   }
   hit.count += 1;
   if (hit.count > INQUIRY_LIMIT) {
-    return res.status(429).json({ error: "Too many inquiries. Please try again later." });
+    return res
+      .status(429)
+      .json({ error: "Too many inquiries. Please try again later." });
   }
 
   // Check and tidy what was sent
   const body = req.body || {};
-  const productName = String(body.productName || "").trim().slice(0, 200);
-  const productId = String(body.productId == null ? "" : body.productId).trim().slice(0, 100);
+  const productName = String(body.productName || "")
+    .trim()
+    .slice(0, 200);
+  const productId = String(body.productId == null ? "" : body.productId)
+    .trim()
+    .slice(0, 100);
   const buyerPhone = String(body.buyerPhone || "").replace(/\D/g, "");
   const price = Number(body.price);
   const quantity = Math.min(Math.max(parseInt(body.quantity, 10) || 1, 1), 100);
