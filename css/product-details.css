@@ -810,6 +810,7 @@
 }
 
 .egotec-viewer-count {
+  pointer-events: none; /* only a label: touches pass through to the viewer */
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
@@ -821,6 +822,11 @@
   display: flex;
   gap: 8px;
   margin-left: auto;
+  pointer-events: none; /* the gaps are not buttons: touches pass through */
+}
+
+.egotec-viewer-tools > * {
+  pointer-events: auto;
 }
 
 .egotec-viewer-btn {
@@ -874,10 +880,34 @@
   right: max(12px, env(safe-area-inset-right));
 }
 
+/* Phones (touch screens and narrow screens): a cleaner viewer.
+   No side arrows and no + / - buttons, because swiping and pinching do those
+   jobs. The Close button fades away when the screen has not been touched for
+   a few seconds (see CONTROLS_HIDE_AFTER in js/image-zoom.js). */
+@media (max-width: 768px), (pointer: coarse) {
+  .egotec-viewer-nav,
+  .egotec-viewer-zoom {
+    display: none;
+  }
+
+  .egotec-viewer-close {
+    transition: opacity 0.25s ease, visibility 0s linear 0s;
+  }
+
+  .egotec-viewer.is-idle .egotec-viewer-close {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .egotec-main-image img,
   .egotec-zoom-hint,
-  .egotec-viewer-btn {
+  .egotec-viewer-btn,
+  .egotec-viewer-close,
+  .egotec-viewer.is-idle .egotec-viewer-close {
     transition: none;
   }
 }

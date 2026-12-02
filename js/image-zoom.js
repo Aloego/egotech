@@ -19,6 +19,7 @@
   const VIEWER_MAX_ZOOM = 4; // furthest zoom in the full-screen viewer
   const DOUBLE_TAP_ZOOM = 2.5; // zoom level after a double-click / double-tap
   const MAX_UPSCALE = 2; // small pictures may be shown up to 2x their size to fill the screen
+  const CONTROLS_HIDE_AFTER = 3000; // phones: the Close button fades this many milliseconds after the last touch
 
   const mainImage = document.getElementById("mainImage");
   const frame = document.querySelector(".egotec-main-image");
@@ -59,6 +60,10 @@
   }
 
   const hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  // A "phone" here means a touch screen, or any narrow screen. The same test is
+  // used in css/product-details.css to hide the arrows and the + / - buttons.
+  const mobileQuery = window.matchMedia("(max-width: 768px), (pointer: coarse)");
 
   // ============================================
   // 1. HOVER ZOOM (mouse only)
@@ -141,9 +146,9 @@
     stage = make("div", { class: "egotec-viewer-stage" }, viewerImage);
 
     countLabel = make("span", { class: "egotec-viewer-count", "aria-live": "polite" });
-    zoomOutBtn = make("button", { type: "button", class: "egotec-viewer-btn", "aria-label": "Zoom out" }, icon("fa-search-minus"));
-    zoomInBtn = make("button", { type: "button", class: "egotec-viewer-btn", "aria-label": "Zoom in" }, icon("fa-search-plus"));
-    closeBtn = make("button", { type: "button", class: "egotec-viewer-btn", "aria-label": "Close picture viewer" }, icon("fa-times"));
+    zoomOutBtn = make("button", { type: "button", class: "egotec-viewer-btn egotec-viewer-zoom", "aria-label": "Zoom out" }, icon("fa-search-minus"));
+    zoomInBtn = make("button", { type: "button", class: "egotec-viewer-btn egotec-viewer-zoom", "aria-label": "Zoom in" }, icon("fa-search-plus"));
+    closeBtn = make("button", { type: "button", class: "egotec-viewer-btn egotec-viewer-close", "aria-label": "Close picture viewer" }, icon("fa-times"));
     const tools = make("div", { class: "egotec-viewer-tools" }, zoomOutBtn, zoomInBtn, closeBtn);
     const bar = make("div", { class: "egotec-viewer-bar" }, countLabel, tools);
 
@@ -162,7 +167,10 @@
     document.body.appendChild(viewer);
 
     // Buttons
-    closeBtn.addEventListener("click", closeViewer);
+    closeBtn.addEventListener("click", () => {
+      if (Date.now() - touchWokeAt < 600) return; // that touch only brought the button back
+      closeViewer();
+    });
     zoomInBtn.addEventListener("click", () => zoomFromCentre(view.scale * 1.5));
     zoomOutBtn.addEventListener("click", () => zoomFromCentre(view.scale / 1.5));
     prevBtn.addEventListener("click", () => go(-1));
@@ -183,6 +191,8 @@
       "wheel",
       (event) => {
         event.preventDefault();
+        wakeControls();
+        scheduleIdle();
         const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
         zoomAt(view.scale * Math.exp(-delta * 0.0025), event.clientX, event.clientY, false);
       },
@@ -280,12 +290,43 @@
     }
   }
 
+  // ---------- Close button that comes and goes (phones only) ----------
+  // On a phone the Close button shows when the screen is touched and fades away
+  // a few seconds after the last touch. On a computer it always stays.
+  let idleTimer = null;
+  let touchWokeAt = 0; // when a touch last brought the faded Close button back
+
+  function wakeControls() {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    if (viewer) viewer.classList.remove("is-idle");
+  }
+
+  function scheduleIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    if (!mobileQuery.matches) return;
+    idleTimer = setTimeout(() => {
+      if (isOpen) viewer.classList.add("is-idle");
+    }, CONTROLS_HIDE_AFTER);
+  }
+
+  // If the screen changes between phone and computer layout while open
+  function onLayoutChange() {
+    if (!isOpen) return;
+    if (mobileQuery.matches) scheduleIdle();
+    else wakeControls();
+  }
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", onLayoutChange);
+  else if (mobileQuery.addListener) mobileQuery.addListener(onLayoutChange);
+
   // ---------- Dragging, pinching and tapping ----------
   function setupPointers() {
     const pointers = new Map(); // fingers (or the mouse) currently pressed
     let dragStart = null;
     let pinch = null;
     let moved = false;
+    let idleAtPress = false; // was the Close button hidden when this touch began?
     let lastTap = { time: 0, x: 0, y: 0 };
 
     stage.addEventListener("pointerdown", (event) => {
@@ -293,6 +334,8 @@
       stage.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       moved = false;
+      if (pointers.size === 1) idleAtPress = viewer.classList.contains("is-idle");
+      wakeControls(); // touching the screen brings the Close button back
 
       if (pointers.size === 1) {
         dragStart = { x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
@@ -310,6 +353,11 @@
     });
 
     stage.addEventListener("pointermove", (event) => {
+      // Moving a mouse over the viewer also brings the Close button back
+      if (event.pointerType === "mouse" && !pointers.size) {
+        wakeControls();
+        scheduleIdle();
+      }
       if (!pointers.has(event.pointerId)) return;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
@@ -347,6 +395,13 @@
       if (!pointers.has(event.pointerId)) return;
       pointers.delete(event.pointerId);
       if (pointers.size < 2) pinch = null;
+      if (pointers.size === 0) {
+        scheduleIdle(); // fingers lifted: start the countdown
+        // The phone sends a "click" just after a touch ends, to whatever is under the
+        // finger by then. If this touch brought the Close button back, remember that,
+        // so the click does not press the button it has just revealed.
+        if (idleAtPress && event.pointerType !== "mouse") touchWokeAt = Date.now();
+      }
 
       // One finger lifted after a pinch: carry on dragging with the other
       if (pointers.size === 1) {
@@ -379,6 +434,9 @@
         event.clientY >= box.top && event.clientY <= box.bottom;
 
       if (!onPicture) {
+        // On a phone, the first touch after the Close button has faded only
+        // brings it back. It must not also close the viewer.
+        if (mobileQuery.matches && idleAtPress) return;
         closeViewer(); // tapping the dark area closes the viewer
         return;
       }
@@ -413,6 +471,8 @@
     viewer.hidden = false;
     isOpen = true;
     syncViewer();
+    wakeControls();
+    scheduleIdle(); // on a phone the Close button shows for a moment, then fades
     closeBtn.focus();
     document.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onResize);
@@ -423,6 +483,7 @@
     isOpen = false;
     viewer.hidden = true;
     document.body.style.overflow = previousOverflow;
+    wakeControls();
     document.removeEventListener("keydown", onKey, true);
     window.removeEventListener("resize", onResize);
     if (returnFocusTo && returnFocusTo.focus) returnFocusTo.focus();
@@ -436,6 +497,8 @@
 
   function onKey(event) {
     const key = event.key;
+    wakeControls(); // any key press brings the Close button back
+    scheduleIdle();
 
     if (key === "Escape") {
       event.preventDefault();
@@ -469,7 +532,9 @@
       }
     } else if (key === "Tab") {
       // Keep keyboard focus inside the viewer
-      const buttons = [...viewer.querySelectorAll("button")].filter((b) => !b.disabled && !b.hidden);
+      const buttons = [...viewer.querySelectorAll("button")].filter(
+        (b) => !b.disabled && !b.hidden && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden"
+      );
       if (!buttons.length) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
