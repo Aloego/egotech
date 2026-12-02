@@ -699,3 +699,185 @@
     z-index: 100;
   }
 }
+
+/* ============================================
+   PRODUCT IMAGE ZOOM (see js/image-zoom.js)
+   ============================================ */
+
+/* Hover zoom: the picture grows inside its box, around the mouse pointer */
+.egotec-main-image.egotec-zoomable {
+  cursor: zoom-in;
+}
+
+.egotec-main-image.egotec-zoomable:focus-visible {
+  outline: 3px solid var(--Accent-color3, #503aa8);
+  outline-offset: -3px;
+}
+
+.egotec-main-image img {
+  transition: transform 0.2s ease-out;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.egotec-main-image-wrapper.is-zooming .egotec-main-image img {
+  transform: scale(2.5); /* keep in step with HOVER_ZOOM in js/image-zoom.js */
+}
+
+/* Small label telling shoppers the picture can be zoomed */
+.egotec-zoom-hint {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.egotec-main-image-wrapper.is-zooming .egotec-zoom-hint {
+  opacity: 0;
+}
+
+/* Full-screen viewer */
+.egotec-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: #111;
+}
+
+.egotec-viewer[hidden] {
+  display: none;
+}
+
+.egotec-viewer-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: zoom-in;
+}
+
+.egotec-viewer.is-zoomed .egotec-viewer-stage {
+  cursor: grab;
+}
+
+.egotec-viewer-stage.is-dragging {
+  cursor: grabbing !important;
+}
+
+.egotec-viewer-img {
+  flex: none;
+  max-width: none;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
+
+.egotec-viewer-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  pointer-events: none; /* the dark area under the bar still works */
+}
+
+.egotec-viewer-bar > * {
+  pointer-events: auto;
+}
+
+.egotec-viewer-count {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.egotec-viewer-tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.egotec-viewer-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--Accent-color3, #503aa8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.egotec-viewer-btn:hover:not(:disabled) {
+  background: var(--Accent-color3, #503aa8);
+  color: #fff;
+}
+
+.egotec-viewer-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.egotec-viewer-btn:focus-visible {
+  outline: 3px solid #ffee58;
+  outline-offset: 2px;
+}
+
+.egotec-viewer-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  transform: translateY(-50%);
+}
+
+.egotec-viewer-nav[hidden] {
+  display: none;
+}
+
+.egotec-viewer-prev {
+  left: max(12px, env(safe-area-inset-left));
+}
+
+.egotec-viewer-next {
+  right: max(12px, env(safe-area-inset-right));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egotec-main-image img,
+  .egotec-zoom-hint,
+  .egotec-viewer-btn {
+    transition: none;
+  }
+}
