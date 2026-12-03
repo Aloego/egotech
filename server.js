@@ -408,6 +408,40 @@ function merchantAuth(req, res, next) {
   );
 }
 
+// ── Cloudinary signed uploads ──────────────────────────────
+// Pictures are uploaded straight from the browser to Cloudinary, but only with a one-time
+// "permission slip" (a signature) that this server hands out after checking the merchant password.
+// Cloudinary rejects any upload that does not carry a valid signature.
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "dahdwxecx";
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY;
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET;
+const UPLOAD_FOLDER = "techpoint/products";
+const UPLOAD_FORMATS = "jpg,png,webp";
+
+app.post("/api/merchant/upload-signature", merchantAuth, (req, res) => {
+  if (!CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    return res.status(503).json({
+      error:
+        "Picture uploads aren't set up on the server yet. Add CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET on Render, then try again.",
+    });
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  // Cloudinary signs the settings in alphabetical order, followed by the secret
+  const toSign = `allowed_formats=${UPLOAD_FORMATS}&folder=${UPLOAD_FOLDER}&timestamp=${timestamp}`;
+  const signature = crypto
+    .createHash("sha1")
+    .update(toSign + CLOUDINARY_API_SECRET)
+    .digest("hex");
+  res.json({
+    cloudName: CLOUDINARY_CLOUD_NAME,
+    apiKey: CLOUDINARY_API_KEY,
+    timestamp,
+    folder: UPLOAD_FOLDER,
+    allowedFormats: UPLOAD_FORMATS,
+    signature,
+  });
+});
+
 // Used by merchant.html to check a password before showing the form
 app.get("/api/merchant/ping", merchantAuth, (req, res) => {
   res.json({ ok: true });

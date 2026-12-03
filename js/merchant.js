@@ -20,12 +20,34 @@ async function uploadSingleImage(file) {
     return null;
   }
 
+  // Ask our server for a one-time upload permission (only given with the right password)
+  let permission;
+  try {
+    const permissionResponse = await fetch(`${BACKEND_URL}/api/merchant/upload-signature`, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + getMerchantPassword() },
+    });
+    permission = await permissionResponse.json();
+    if (permissionResponse.status === 401 || permissionResponse.status === 429) {
+      lockPage(permission.error || "Please enter the password again.");
+      return null;
+    }
+    if (!permissionResponse.ok) throw new Error(permission.error || "Upload permission refused");
+  } catch (err) {
+    showError(`Could not start the upload: ${err.message}`);
+    return null;
+  }
+
   const formData = new FormData();
   formData.append("file", stamped);
-  formData.append("upload_preset", "rezukj30");
+  formData.append("api_key", permission.apiKey);
+  formData.append("timestamp", permission.timestamp);
+  formData.append("folder", permission.folder);
+  formData.append("allowed_formats", permission.allowedFormats);
+  formData.append("signature", permission.signature);
 
   const response = await fetch(
-    "https://api.cloudinary.com/v1_1/dahdwxecx/image/upload",
+    `https://api.cloudinary.com/v1_1/${permission.cloudName}/image/upload`,
     { method: "POST", body: formData }
   );
 
