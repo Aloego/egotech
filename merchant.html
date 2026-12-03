@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
     <title>Merchant Product Submission — Techpoint</title>
     <link rel="stylesheet" href="css/bootstrap.min.css" />
     <link rel="stylesheet" href="css/fontawesome/css/all.css" />
@@ -47,8 +48,26 @@
       </div>
     </section>
 
-    <!-- FORM SECTION -->
-    <section class="egotec-merchant-section">
+    <!-- PASSWORD GATE: the form below stays hidden until the right password is entered -->
+    <section class="egotec-merchant-section" id="merchantGate">
+      <div class="container">
+        <form class="egotec-gate-card" id="gateForm" novalidate>
+          <h2 class="egotec-gate-title"><i class="fas fa-lock me-2"></i>Password needed</h2>
+          <p class="egotec-gate-text">Enter the password to add a product.</p>
+          <div class="egotec-form-error" id="gateError" role="alert" style="display:none;">
+            <i class="fas fa-exclamation-circle me-2"></i><span id="gateErrorText"></span>
+          </div>
+          <label class="visually-hidden" for="gatePassword">Password</label>
+          <input type="password" class="form-control" id="gatePassword" autocomplete="current-password" placeholder="Password" required />
+          <button type="submit" class="egotec-submit-btn mt-3" id="gateBtn">
+            <i class="fas fa-unlock me-2"></i>Unlock
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- FORM SECTION (hidden until unlocked) -->
+    <section class="egotec-merchant-section" id="merchantContent" style="display:none;">
       <div class="container">
 
         <!-- Step Indicators -->

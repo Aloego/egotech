@@ -260,11 +260,20 @@ switchImageMode("url");
         try {
           const response = await fetch(`${BACKEND_URL}/api/products`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + getMerchantPassword(),
+            },
             body: JSON.stringify(payload),
           });
 
           const data = await response.json();
+
+          if (response.status === 401 || response.status === 429) {
+            // the password was changed or is no longer accepted: go back to the password box
+            lockPage(data.error || "Please enter the password again.");
+            return;
+          }
 
           if (!response.ok) {
             throw new Error(data.error || "Submission failed");
@@ -313,3 +322,93 @@ const timeoutWarning = setTimeout(() => {
           handleImageUpload({ target: { files: [file] } }, "main");
         }
       });
+
+
+// ── Password gate ──────────────────────────────────────────
+// The form stays hidden until the server accepts the password. The server checks it again on
+// every submission, so hiding the form here is only for convenience, not the real lock.
+const MERCHANT_KEY = "techpoint_merchant";
+
+function getMerchantPassword() {
+  try { return sessionStorage.getItem(MERCHANT_KEY) || ""; } catch (e) { return ""; }
+}
+
+function setMerchantPassword(value) {
+  try {
+    if (value) sessionStorage.setItem(MERCHANT_KEY, value);
+    else sessionStorage.removeItem(MERCHANT_KEY);
+  } catch (e) { /* ignore */ }
+}
+
+function showGateError(message) {
+  const box = document.getElementById("gateError");
+  document.getElementById("gateErrorText").textContent = message;
+  box.style.display = message ? "block" : "none";
+}
+
+function unlockPage() {
+  document.getElementById("merchantGate").style.display = "none";
+  document.getElementById("merchantContent").style.display = "";
+}
+
+function lockPage(message) {
+  setMerchantPassword("");
+  document.getElementById("merchantContent").style.display = "none";
+  document.getElementById("merchantGate").style.display = "";
+  document.getElementById("gatePassword").value = "";
+  showGateError(message || "");
+  const btn = document.getElementById("submitBtn");
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Submit Product for Review';
+  }
+}
+
+async function checkMerchantPassword(password) {
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL}/api/merchant/ping`, {
+      headers: { Authorization: "Bearer " + password },
+    });
+  } catch (e) {
+    return { ok: false, message: "Could not reach the server. Check your internet and try again." };
+  }
+  if (response.ok) return { ok: true };
+  let message = "Wrong password";
+  try { message = (await response.json()).error || message; } catch (e) { /* ignore */ }
+  return { ok: false, message };
+}
+
+document.getElementById("gateForm").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  const input = document.getElementById("gatePassword");
+  const btn = document.getElementById("gateBtn");
+  const password = input.value;
+  if (!password) {
+    showGateError("Please enter the password.");
+    return;
+  }
+  showGateError("");
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Checking...';
+  const result = await checkMerchantPassword(password);
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fas fa-unlock me-2"></i>Unlock';
+  if (result.ok) {
+    setMerchantPassword(password);
+    input.value = "";
+    unlockPage();
+  } else {
+    showGateError(result.message);
+    input.select();
+  }
+});
+
+// Already signed in earlier in this tab? Check the saved password again and skip the box.
+(async function () {
+  const saved = getMerchantPassword();
+  if (!saved) return;
+  const result = await checkMerchantPassword(saved);
+  if (result.ok) unlockPage();
+  else setMerchantPassword("");
+})();

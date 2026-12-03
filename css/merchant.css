@@ -301,3 +301,23 @@
         align-self: center;
       }
     
+
+/* Password box shown before the merchant form */
+.egotec-gate-card {
+  max-width: 420px;
+  margin: 2rem auto;
+  padding: 1.75rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+}
+
+.egotec-gate-title {
+  font-size: 1.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.egotec-gate-text {
+  color: #666;
+  margin-bottom: 1rem;
+}

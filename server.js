@@ -78,7 +78,7 @@ app.get("/api/products", async (req, res) => {
 
 // ── POST /api/products ─────────────────────────────
 // Receive merchant product submission
-app.post("/api/products", async (req, res) => {
+app.post("/api/products", merchantAuth, async (req, res) => {
   const productData = req.body;
 
   // ── INPUT VALIDATION ──────────────────────────────
@@ -344,14 +344,13 @@ setInterval(() => {
   }
 }, LOCKOUT_MS).unref();
 
-function adminAuth(req, res, next) {
-  if (!ADMIN_PASSWORD) {
-    return res
-      .status(503)
-      .json({
-        error:
-          "The admin password isn't set on the server yet. Add ADMIN_PASSWORD on Render, then try again.",
-      });
+// Optional second password just for adding products (merchant.html). Set MERCHANT_PASSWORD on
+// Render if you want to hand out a password that can add products but cannot open the order desk.
+const MERCHANT_PASSWORD = process.env.MERCHANT_PASSWORD;
+
+function checkPassword(req, res, next, allowed, missingMessage) {
+  if (allowed.length === 0) {
+    return res.status(503).json({ error: missingMessage });
   }
 
   const ip = req.ip;
@@ -371,9 +370,13 @@ function adminAuth(req, res, next) {
   const supplied = header.startsWith("Bearer ") ? header.slice(7) : "";
   // Compare hashes so the check takes the same time whatever is typed
   const a = crypto.createHash("sha256").update(supplied).digest();
-  const b = crypto.createHash("sha256").update(ADMIN_PASSWORD).digest();
+  let matched = false;
+  for (const password of allowed) {
+    const b = crypto.createHash("sha256").update(password).digest();
+    if (crypto.timingSafeEqual(a, b)) matched = true;
+  }
 
-  if (!crypto.timingSafeEqual(a, b)) {
+  if (!matched) {
     const updated = rec || { count: 0, first: now };
     updated.count += 1;
     failedLogins.set(ip, updated);
@@ -383,6 +386,32 @@ function adminAuth(req, res, next) {
   failedLogins.delete(ip);
   next();
 }
+
+function adminAuth(req, res, next) {
+  return checkPassword(
+    req,
+    res,
+    next,
+    [ADMIN_PASSWORD].filter(Boolean),
+    "The admin password isn't set on the server yet. Add ADMIN_PASSWORD on Render, then try again."
+  );
+}
+
+// Adding products: the admin password always works; MERCHANT_PASSWORD also works if it is set.
+function merchantAuth(req, res, next) {
+  return checkPassword(
+    req,
+    res,
+    next,
+    [ADMIN_PASSWORD, MERCHANT_PASSWORD].filter(Boolean),
+    "No password is set on the server yet. Add ADMIN_PASSWORD on Render, then try again."
+  );
+}
+
+// Used by merchant.html to check a password before showing the form
+app.get("/api/merchant/ping", merchantAuth, (req, res) => {
+  res.json({ ok: true });
+});
 
 function inquiriesBaseUrl() {
   return (AIRTABLE_INQUIRIES_URL || "").replace(/\/+$/, "");
