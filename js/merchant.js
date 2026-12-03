@@ -10,8 +10,18 @@ async function uploadSingleImage(file) {
     return null;
   }
 
+  // Stamp the website name onto the picture before it leaves the browser.
+  // If stamping fails, nothing is uploaded, so a clean copy never gets onto the site by accident.
+  let stamped;
+  try {
+    stamped = await EgoTechWatermark.stamp(file);
+  } catch (err) {
+    showError(`Could not add the watermark to ${file.name}: ${err.message}`);
+    return null;
+  }
+
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", stamped);
   formData.append("upload_preset", "rezukj30");
 
   const response = await fetch(
