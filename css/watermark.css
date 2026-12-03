@@ -1,0 +1,46 @@
+/* On-screen watermark: a small "techpoint.name.ng" label laid over product pictures.
+   It sits on top of the picture box, not inside the picture file, so it covers pictures
+   that have not been stamped yet. To change the text, edit every  content:  line below. */
+
+.egotec-product-image::after,
+.egotec-shop-product-image::after,
+.egotec-related-image::after,
+.egotec-qv-main-image-container::after,
+.egotec-main-image-wrapper::after,
+.egotec-viewer::after {
+  content: "techpoint.name.ng";
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  z-index: 3;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* the full-screen picture viewer covers the whole screen, so it is positioned on the screen */
+.egotec-viewer::after {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 575px) {
+  .egotec-product-image::after,
+  .egotec-shop-product-image::after,
+  .egotec-related-image::after {
+    font-size: 0.6rem;
+    left: 0.4rem;
+    bottom: 0.4rem;
+  }
+}
