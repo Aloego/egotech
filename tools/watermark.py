@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Stamp the website name faintly across product pictures.
 
-Usage (from the project folder):
-    python3 tools/watermark.py  CLEAN_FOLDER  OUTPUT_FOLDER
+Two ways to use it (from the project folder):
 
-CLEAN_FOLDER  = a folder holding your clean, un-stamped pictures
-OUTPUT_FOLDER = where the stamped copies are written (same file names)
+1. A whole folder, writing stamped copies somewhere else:
+       python3 tools/watermark.py  CLEAN_FOLDER  OUTPUT_FOLDER
+   Your clean pictures are never changed.
 
-Your clean pictures are never changed. Always start from the clean ones: stamping an
-already-stamped picture would put a second mark on top of the first.
+2. Specific pictures, stamped in place (this is what the GitHub automation uses):
+       python3 tools/watermark.py --files  picture1.jpg  picture2.png
+
+Every stamped picture carries a hidden tag saying "already stamped", so a picture is never
+stamped twice. Use --force to stamp a picture even if it has the tag.
 To change the text later (e.g. a logo or a new name), edit WATERMARK_TEXT below.
 """
 import math
@@ -16,11 +19,14 @@ import os
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+from PIL.PngImagePlugin import PngInfo
 
 WATERMARK_TEXT = "techpoint.name.ng"
 # pictures that must never be stamped (logos, banners)
 SKIP_NAMES = {"gotechlogo.png", "gotechlogo1.png", "gtechtrans.png", "logo.png", "hotdeal.png"}
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
+TAG_NAME = "techpoint-watermark"   # the hidden "already stamped" tag
+TAG_VALUE = "1"
 
 TEXT_SIZE = 0.05      # text height as a share of the picture's shorter side
 SPACING = 2.6         # gap between marks, as a multiple of the text width / height
@@ -71,6 +77,20 @@ def make_mark_layer(width, height):
     return big.crop((cx - width // 2, cy - height // 2, cx - width // 2 + width, cy - height // 2 + height))
 
 
+def is_stamped(path):
+    """Does this picture carry the hidden 'already stamped' tag?"""
+    try:
+        info = Image.open(path).info
+    except Exception:
+        return False
+    if info.get(TAG_NAME) == TAG_VALUE:
+        return True
+    comment = info.get("comment")
+    if isinstance(comment, bytes):
+        comment = comment.decode("utf-8", "ignore")
+    return comment == TAG_NAME + "=" + TAG_VALUE
+
+
 def stamp(src, dst):
     original = Image.open(src)
     exif = original.info.get("exif")
@@ -79,18 +99,49 @@ def stamp(src, dst):
     out = Image.alpha_composite(base, make_mark_layer(*base.size))
     ext = os.path.splitext(dst)[1].lower()
     if ext in (".jpg", ".jpeg"):
-        out.convert("RGB").save(dst, quality=90, optimize=True, **({"exif": exif} if exif else {}))
+        out.convert("RGB").save(dst, quality=90, optimize=True, comment=(TAG_NAME + "=" + TAG_VALUE).encode(),
+                                **({"exif": exif} if exif else {}))
     elif ext == ".webp":
         out.save(dst, quality=90)
     else:
-        (out if has_alpha else out.convert("RGB")).save(dst, optimize=True)
+        tag = PngInfo()
+        tag.add_text(TAG_NAME, TAG_VALUE)
+        (out if has_alpha else out.convert("RGB")).save(dst, optimize=True, pnginfo=tag)
+
+
+def stamp_in_place(paths, force=False):
+    done = skipped = 0
+    for path in paths:
+        name = os.path.basename(path)
+        if not os.path.isfile(path) or not name.lower().endswith(EXTENSIONS):
+            continue
+        if name.lower() in SKIP_NAMES:
+            print("skipped (logo/banner):", path)
+            skipped += 1
+            continue
+        if not force and is_stamped(path):
+            print("skipped (already stamped):", path)
+            skipped += 1
+            continue
+        temp = path + ".tmp" + os.path.splitext(path)[1]
+        stamp(path, temp)
+        os.replace(temp, path)
+        print("stamped:", path)
+        done += 1
+    print(f"\nDone. {done} stamped, {skipped} skipped.")
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    force = "--force" in args
+    args = [a for a in args if a != "--force"]
+    if args and args[0] == "--files":
+        stamp_in_place(args[1:], force)
+        return
+    if len(args) != 2:
         print(__doc__)
         sys.exit(1)
-    clean, output = sys.argv[1], sys.argv[2]
+    clean, output = args
     if os.path.abspath(clean) == os.path.abspath(output):
         print("The output folder must be different from the clean folder.")
         sys.exit(1)

@@ -1,0 +1,60 @@
+# Automatically stamps "techpoint.name.ng" onto new product pictures.
+#
+# Whenever a picture is added to (or replaced in) assets/images/products, this runs
+# tools/watermark.py on just those pictures and saves the stamped version back to the branch.
+# A picture that already carries the "already stamped" tag is left alone, so nothing is stamped twice.
+name: Stamp new product pictures
+
+on:
+  push:
+    paths:
+      - "assets/images/products/**"
+
+permissions:
+  contents: write
+
+jobs:
+  stamp:
+    # ignore the automation's own saves
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the picture library and a font
+        run: |
+          pip install pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+
+      - name: Stamp new or replaced pictures
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -e
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            RANGE="$AFTER^!"
+          else
+            RANGE="$BEFORE $AFTER"
+          fi
+          git diff -z --name-only --diff-filter=AM $RANGE -- assets/images/products \
+            | xargs -0 -r python3 tools/watermark.py --files
+
+      - name: Save the stamped pictures
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Nothing to save."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/images/products
+          git commit -m "Stamp new product pictures with the watermark"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"

@@ -2,6 +2,7 @@
    It sits on top of the picture box, not inside the picture file, so it covers pictures
    that have not been stamped yet. To change the text, edit every  content:  line below. */
 
+.egotec-hero-media::after,
 .egotec-product-image::after,
 .egotec-shop-product-image::after,
 .egotec-related-image::after,
@@ -43,4 +44,15 @@
     left: 0.4rem;
     bottom: 0.4rem;
   }
+}
+
+/* Home page hero picture: the label box wraps the picture so the label sits on the picture's corner */
+.egotec-hero-media {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.egotec-hero-media .egotec-hero-image {
+  display: block;
 }
