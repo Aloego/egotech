@@ -4,6 +4,8 @@ const express = require("express");
 const fetch = require("node-fetch");
 const cors = require("cors");
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 
 const app = express();
 app.use(
@@ -563,6 +565,69 @@ setInterval(() => {
   }
 }, INQUIRY_WINDOW_MS).unref();
 
+// ── The product catalogue the server trusts ────────────────
+// An inquiry is only accepted for a product that really is in your catalogue, and the name and
+// price saved are the catalogue's, never what the visitor's browser sent. The catalogue is the
+// approved products in Airtable plus the products listed in data/product.json (the same two
+// sources the shop pages show).
+const CATALOG_TTL_MS = 60 * 1000;
+let catalogCache = { at: 0, byId: null };
+
+function readJsonCatalog() {
+  try {
+    const file = path.join(__dirname, "data", "product.json");
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return Array.isArray(parsed.products) ? parsed.products : [];
+  } catch (err) {
+    console.error("Could not read data/product.json:", err.message);
+    return [];
+  }
+}
+
+async function loadCatalog() {
+  if (catalogCache.byId && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
+    return catalogCache.byId;
+  }
+  const byId = new Map();
+
+  // products listed in data/product.json
+  for (const p of readJsonCatalog()) {
+    if (p && p.id != null && p.name) {
+      byId.set(String(p.id), { name: String(p.name), price: Number(p.price) || 0 });
+    }
+  }
+
+  // approved products in Airtable (these win if an id ever clashes)
+  try {
+    const response = await fetch(
+      `${AIRTABLE_PRODUCTS_URL}?filterByFormula={status}='approved'`,
+      { headers: { Authorization: "Bearer " + AIRTABLE_TOKEN } },
+    );
+    const data = await response.json();
+    if (!response.ok || !Array.isArray(data.records)) {
+      throw new Error("Airtable answered " + response.status);
+    }
+    for (const record of data.records) {
+      if (record.fields && record.fields.name) {
+        byId.set(record.id, {
+          name: String(record.fields.name),
+          price: Number(record.fields.price) || 0,
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Catalogue refresh from Airtable failed:", err.message);
+    // keep using the last good list if there is one, otherwise only the JSON products are known
+    if (catalogCache.byId) return catalogCache.byId;
+    byId.incomplete = true; // the Airtable products could not be checked this time
+    catalogCache = { at: Date.now() - CATALOG_TTL_MS + 5000, byId }; // retry in 5 seconds
+    return byId;
+  }
+
+  catalogCache = { at: Date.now(), byId };
+  return byId;
+}
+
 app.post("/api/inquiry", async (req, res) => {
   if (!inquiriesBaseUrl()) {
     console.error("Inquiry received but AIRTABLE_INQUIRIES_URL is not set");
@@ -587,22 +652,40 @@ app.post("/api/inquiry", async (req, res) => {
 
   // Check and tidy what was sent
   const body = req.body || {};
-  const productName = String(body.productName || "")
-    .trim()
-    .slice(0, 200);
   const productId = String(body.productId == null ? "" : body.productId)
     .trim()
     .slice(0, 100);
-  const buyerPhone = String(body.buyerPhone || "").replace(/\D/g, "");
-  const price = Number(body.price);
+  let buyerPhone = String(body.buyerPhone || "").replace(/\D/g, "");
+  // 08012345678 -> 2348012345678, so the "Notify buyer" WhatsApp link works
+  if (buyerPhone.length === 11 && buyerPhone.startsWith("0")) {
+    buyerPhone = "234" + buyerPhone.slice(1);
+  }
   const quantity = Math.min(Math.max(parseInt(body.quantity, 10) || 1, 1), 100);
 
-  if (!productName) {
-    return res.status(400).json({ error: "Missing product name" });
-  }
   if (buyerPhone.length < 11 || buyerPhone.length > 15) {
     return res.status(400).json({ error: "Invalid phone number" });
   }
+
+  // Look the product up in our own catalogue; ignore any name or price the browser sent
+  let product;
+  let catalog;
+  try {
+    catalog = await loadCatalog();
+    product = catalog.get(productId);
+  } catch (err) {
+    console.error("Catalogue error:", err);
+    return res.status(500).json({ error: "Failed to log inquiry" });
+  }
+  if (!product && catalog.incomplete) {
+    return res
+      .status(503)
+      .json({ error: "The product list is unavailable right now. Please try again shortly." });
+  }
+  if (!product) {
+    return res.status(400).json({ error: "That product is not in the catalogue" });
+  }
+  const productName = product.name;
+  const price = product.price;
 
   try {
     const response = await fetch(inquiriesBaseUrl(), {
@@ -615,7 +698,7 @@ app.post("/api/inquiry", async (req, res) => {
         fields: {
           productId,
           productName,
-          price: Number.isFinite(price) && price >= 0 ? price : 0,
+          price,
           quantity,
           buyerPhone,
           status: "pending",
