@@ -23,7 +23,8 @@
   },
   "include": [
     "server.js",
-    "js/**/*.js"
+    "js/**/*.js",
+    "js/**/*.d.ts"
   ],
   "exclude": [
     "node_modules",
