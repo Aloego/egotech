@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 *:Zone.identifier
 owl.theme.default.min.css
 owlCarousels.min.css
@@ -9,3 +10,11 @@ node_modules/
 
 
 
+=======
+*:Zone.identifier
+owl.theme.default.min.css
+owlCarousels.min.css
+owl.carousel.min.js
+owljquery.min.js
+.dyad/
+>>>>>>> b1703a6449e76ddc989c814945151e6a240a9cf3
