@@ -1,41 +1,41 @@
-# Task Checklist
+# TypeScript Migration Checklist
 
 Statuses: `PENDING`, `IN PROGRESS`, `BLOCKED`, `AWAITING USER APPROVAL`, `APPROVED`.
 
-## Stage 1 — Baseline and foundation
-- [ ] Confirm branch and starting commit from `egotech_backend`.
-- [ ] Inventory repository files, scripts, dependencies, environment variables, and deployment configuration.
-- [ ] Trace cart → checkout → order API → Orders and OrderItems persistence.
-- [ ] Establish baseline checks and record gaps.
-- [ ] Fix and test critical foundation issues in a focused checkpoint.
-- [ ] Deliver local test instructions and wait for user approval.
+## Stage 1 — Migration foundation
+- [x] Create `typescript-migration` from `egotech-unified`.
+- [x] Inventory application scripts, HTML pages, package scripts, and TypeScript configuration.
+- [ ] Confirm Render build/start settings and static-site publishing workflow.
+- [ ] Establish baseline API and browser smoke tests.
+- [ ] Confirm development and production data sources/credentials are separate or document the required setup.
 
-## Stage 2 — Storefront and product presentation
-- [ ] Compare relevant files from `Techpoint_Redesign` with the foundation.
-- [ ] Selectively integrate improvements without overwriting cart/checkout.
-- [ ] Test product listing, product details, cart actions, and responsive layouts.
+## Stage 2 — Backend TypeScript
+- [ ] Convert the Express server to TypeScript.
+- [ ] Define types for product submissions, Airtable records, orders, and order items.
+- [ ] Preserve all existing endpoints, request fields, and response shapes.
+- [ ] Add a reproducible build and update deployment configuration only after review.
+- [ ] Run backend tests and verify startup.
 - [ ] Deliver checkpoint and wait for user approval.
 
-## Stage 3 — Optional WhatsApp seller contact
-- [ ] Identify WhatsApp contact/inquiry implementation in `whatsappCheckout`.
-- [ ] Add seller contact as an optional product-level action.
-- [ ] Keep checkout and order creation independent.
-- [ ] Test valid and missing seller contact details and inquiry behaviour.
+## Stage 3 — Browser TypeScript
+- [ ] Convert application-owned browser scripts to TypeScript.
+- [ ] Preserve global APIs used by HTML and other scripts.
+- [ ] Preserve inline handlers and Google Maps callback behaviour.
+- [ ] Keep third-party/minified libraries as vendor assets.
+- [ ] Keep HTML, CSS, page layout, and visual design unchanged.
+- [ ] Build all browser scripts and run typecheck without suppressing application errors.
 - [ ] Deliver checkpoint and wait for user approval.
 
-## Stage 4 — Admin and seller tools
-- [ ] Review admin order desk and seller submission features.
-- [ ] Verify authentication, authorization, session handling, and abuse protection.
-- [ ] Review signed Cloudinary upload flow and secret handling.
-- [ ] Integrate only features that can be secured and tested.
-- [ ] Deliver checkpoint and wait for user approval.
+## Stage 4 — Feature-parity verification
+- [ ] Product listing, search, filters, sorting, pagination, and product details.
+- [ ] Quick view and wishlist interactions.
+- [ ] Cart add/remove/quantity/count/subtotal.
+- [ ] Checkout form validation, shipping, order summary, and order submission.
+- [ ] Address autocomplete and manual-entry fallback.
+- [ ] Merchant product submission and image upload.
+- [ ] Backend Orders and OrderItems persistence, including failure cases.
+- [ ] User personally tests and approves the migration.
 
-## Stage 5 — Database and future app readiness
-- [ ] Review `techpoint-v2` Supabase proposal and schema.
-- [ ] Document current Airtable dependencies and migration implications.
-- [ ] Keep APIs independent of WhatsApp and frontend-specific assumptions.
-- [ ] Propose migration only after separate review and approval.
-
-## Final release gate
-- [ ] User has personally tested and approved all agreed functionality.
+## Release gate
+- [ ] No production deployment until explicit user approval.
 - [ ] No merge to `main` until explicit user authorization.
