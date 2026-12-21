@@ -1,41 +1,36 @@
-# TypeScript Migration Checklist
+# EgoTech Greenfield Backend Checklist
 
-Statuses: `PENDING`, `IN PROGRESS`, `BLOCKED`, `AWAITING USER APPROVAL`, `APPROVED`.
+## Stage 1 — Scope and architecture
+- [ ] Confirm backend features and business rules.
+- [ ] Define domain entities and API contract.
+- [ ] Choose local database and data model.
+- [ ] Define offline development, seed-data, and test commands.
+- [ ] Confirm frontend/local integration approach.
 
-## Stage 1 — Migration foundation
-- [x] Create `typescript-migration` from `egotech-unified`.
-- [x] Inventory application scripts, HTML pages, package scripts, and TypeScript configuration.
-- [ ] Confirm Render build/start settings and static-site publishing workflow.
-- [ ] Establish baseline API and browser smoke tests.
-- [ ] Confirm development and production data sources/credentials are separate or document the required setup.
+## Stage 2 — Greenfield TypeScript backend
+- [ ] Create backend in a separate directory; leave root `server.js` untouched.
+- [ ] Implement validation, services, repositories, and API routes.
+- [ ] Implement local database and seed/demo data.
+- [ ] Add automated tests that run offline.
+- [ ] Verify no Airtable or production-service dependency.
 
-## Stage 2 — Backend TypeScript
-- [ ] Convert the Express server to TypeScript.
-- [ ] Define types for product submissions, Airtable records, orders, and order items.
-- [ ] Preserve all existing endpoints, request fields, and response shapes.
-- [ ] Add a reproducible build and update deployment configuration only after review.
-- [ ] Run backend tests and verify startup.
-- [ ] Deliver checkpoint and wait for user approval.
+## Stage 3 — Local integration and testing
+- [ ] Connect a local test frontend to the new backend.
+- [ ] Verify product browsing and details.
+- [ ] Verify cart and checkout flows.
+- [ ] Verify order creation and persistence.
+- [ ] Verify vendor/seller workflows and permissions.
+- [ ] User personally tests and approves.
 
-## Stage 3 — Browser TypeScript
-- [ ] Convert application-owned browser scripts to TypeScript.
-- [ ] Preserve global APIs used by HTML and other scripts.
-- [ ] Preserve inline handlers and Google Maps callback behaviour.
-- [ ] Keep third-party/minified libraries as vendor assets.
-- [ ] Keep HTML, CSS, page layout, and visual design unchanged.
-- [ ] Build all browser scripts and run typecheck without suppressing application errors.
-- [ ] Deliver checkpoint and wait for user approval.
+## Stage 4 — Future production planning (only after approval)
+- [ ] Select hosting provider.
+- [ ] Select production database.
+- [ ] Define secure environment configuration and deployment.
+- [ ] Plan data import/migration if needed.
+- [ ] Obtain explicit approval before any production changes or deployment.
 
-## Stage 4 — Feature-parity verification
-- [ ] Product listing, search, filters, sorting, pagination, and product details.
-- [ ] Quick view and wishlist interactions.
-- [ ] Cart add/remove/quantity/count/subtotal.
-- [ ] Checkout form validation, shipping, order summary, and order submission.
-- [ ] Address autocomplete and manual-entry fallback.
-- [ ] Merchant product submission and image upload.
-- [ ] Backend Orders and OrderItems persistence, including failure cases.
-- [ ] User personally tests and approves the migration.
-
-## Release gate
-- [ ] No production deployment until explicit user approval.
-- [ ] No merge to `main` until explicit user authorization.
+## Permanent constraints
+- [ ] Leave current live server serving `whatsappCheckout`.
+- [ ] Do not touch existing Airtable.
+- [ ] Do not touch existing Render service/configuration.
+- [ ] Do not merge/deploy without explicit user approval.

@@ -1,42 +1,38 @@
 # EgoTech AI Handover
 
-## Project
+## User-confirmed project direction
+Build a completely new EgoTech backend architecture from scratch. It must be runnable and testable locally/offline. The existing live server must remain untouched and continue serving the current `whatsappCheckout` implementation.
+
+## Strict no-touch boundaries
+- Do not modify the existing live server or root `server.js`.
+- Do not modify, connect to, migrate, or depend on the existing Airtable setup.
+- Do not change the existing Render service, build/start commands, environment variables, or deployment.
+- Production hosting and database are undecided and must be chosen only after the new system works and the user is ready to publish it.
+- New backend uses separate local development/test data and must work without internet or production credentials.
+
+## Repository
 Repository: `Aloego/egotech`  
 Working branch: `typescript-migration`  
-Reference / rollback branch: `egotech-unified`  
-Foundation branch: `egotech_backend`
+Reference branch: `egotech-unified`  
+Current live Render commands (context only): Build `yarn install`, Start `node server.js`. Do not change them.
 
-## User-approved task
-Migrate both backend and application-owned frontend JavaScript to TypeScript while preserving existing features, API behaviour, HTML, CSS, and website design.
+## Product requirements
+- Traditional cart and checkout remain the main purchase journey.
+- WhatsApp is optional seller contact/inquiry only, never a required purchase path.
+- New backend must be independent of WhatsApp and suitable for future web/mobile clients.
+- Preserve intended site features, but build the backend independently rather than migrating the live server.
 
-## Product direction
-Keep the traditional shopping cart and checkout as the main purchasing journey. WhatsApp is optional seller contact only; it must not replace checkout or become required for purchasing. The backend must remain usable independently of WhatsApp.
+## Architecture proposal to validate
+- Separate TypeScript backend directory, isolated from root `server.js`.
+- Local-first database (SQLite is a candidate, not yet a final decision).
+- Seed/demo data and automated offline tests.
+- Clear separation between business logic and persistence, allowing a future production database/host choice without rewriting core logic.
 
-## Current deployment configuration
-Render Build Command: `yarn install`  
-Render Start Command: `node server.js`
+## Current status
+- Earlier migration planning documents have been revised to reflect the greenfield backend direction.
+- No application code has been changed.
+- No live server, Airtable, or Render settings have been changed.
+- Do not proceed with a migration of existing JavaScript or backend until the user approves the new architecture and scope.
 
-Repository currently contains `package.json` and `package-lock.json`, but no `yarn.lock`. The package-lock root dependency metadata does not match the current package.json TypeScript dependencies. Resolve the package-manager/lockfile strategy and verify a clean install before changing Render commands. No Render settings have been changed and no deployment has been made.
-
-## Current checkpoint
-- Branch `typescript-migration` was created from `egotech-unified` at `831cb9aa383f30097c6a04d3c72d2f6f88a01a76`.
-- Migration planning docs were committed as `714d60041d66ac06561f2868ac7d6e09b42c7dba`.
-- No application source files have been changed on the migration branch yet.
-- Backend source is root `server.js` (Express).
-- Static HTML pages load browser scripts directly. Some depend on classic-script globals, inline handlers, and Google Maps `initAutocomplete`.
-- There are 13 application-owned browser scripts; third-party/minified libraries are not targets for rewriting.
-- Latest user-reported typecheck baseline: 184 errors. This is static-analysis information, not a runtime test result.
-
-## Working rules
-- Work only on `typescript-migration`; keep `egotech-unified` unchanged as reference.
-- Never modify `main`, merge, deploy, or change production settings/data without explicit user approval.
-- Preserve routes, API contracts, UI, cart, checkout, and seller submission behaviour.
-- Do not hide errors by disabling checks or excluding application files.
-- Test meaningful checkpoints and wait for the user's personal testing and approval.
-
-## Next steps
-1. Establish runnable API and browser smoke-test baselines.
-2. Resolve package manager and lockfile strategy; verify clean dependency install.
-3. Convert backend to TypeScript with a reproducible build.
-4. Convert browser scripts while preserving HTML globals and callbacks.
-5. Verify feature parity, then deliver a testable checkpoint.
+## Next step
+Agree on the new backend's features and architecture, then implement it in isolation and deliver local test instructions/builds for the user's approval.
