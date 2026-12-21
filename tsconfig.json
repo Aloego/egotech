@@ -10,16 +10,28 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "lib": ["ES2022", "DOM"],
-    "types": ["node"]
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "types": [
+      "node",
+      "bootstrap",
+      "google.maps",
+      "jquery"
+    ]
   },
-  "include": ["server.js", "js/**/*.js"],
+  "include": [
+    "server.js",
+    "js/**/*.js"
+  ],
   "exclude": [
     "node_modules",
     "css",
     "js/**/*.min.js",
     "js/bootstrap.min.js",
     "js/owl.carousel.min.js",
-    "js/owljquery.min.js"
+    "js/owljquery.min.js",
+    "js/fontawesome.js"
   ]
 }
